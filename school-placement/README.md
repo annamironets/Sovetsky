@@ -55,8 +55,8 @@ GitHub Pages обслуживает только статические файл
 2. Склонируйте репозиторий и установите зависимости в виртуальное окружение:
 
    ```bash
-   git clone --depth 1 https://github.com/annamironets/urban-ai-practice.git
-   cd ~/urban-ai-practice/school-placement
+   git clone --depth 1 https://github.com/annamironets/Sovetsky.git
+   cd ~/Sovetsky/school-placement
    mkvirtualenv school-placement --python=python3.12
    pip install -r requirements.txt
    ```
@@ -70,11 +70,11 @@ GitHub Pages обслуживает только статические файл
    import os
    import sys
 
-   project_home = "/home/USERNAME/urban-ai-practice/school-placement"
+   project_home = "/home/USERNAME/Sovetsky/school-placement"
    if project_home not in sys.path:
        sys.path.insert(0, project_home)
 
-   os.environ["SCHOOL_PLACEMENT_ALLOWED_ORIGINS"] = "https://annamironets.github.io"
+   os.environ["SCHOOL_PLACEMENT_ALLOWED_ORIGINS"] = "https://annamironets.github.io/Sovetsky"
    from wsgi import application
    ```
 
@@ -89,4 +89,4 @@ GitHub Pages обслуживает только статические файл
 - Name: `SCHOOL_PLACEMENT_API_URL`
 - Value: `https://USERNAME.pythonanywhere.com` (замените `USERNAME` на имя аккаунта; не добавляйте `/api` и завершающий `/`).
 
-В **Actions** запустите workflow **Documentation** (или дождитесь его запуска после обновления `main`). Интерфейс появится по адресу <https://annamironets.github.io/urban-ai-practice/school-placement/>.
+В **Actions** запустите workflow **Deploy Sovetsky Pages** (или дождитесь его запуска после обновления `main`). Интерфейс появится по адресу <https://annamironets.github.io/Sovetsky/school-placement/>.

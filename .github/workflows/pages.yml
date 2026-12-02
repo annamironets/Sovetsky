@@ -1,0 +1,56 @@
+name: Deploy Sovetsky Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
+
+      - name: Build static site
+        env:
+          SCHOOL_PLACEMENT_API_URL: ${{ vars.SCHOOL_PLACEMENT_API_URL }}
+        run: |
+          mkdir -p site/school-placement
+          cp dashboard.html site/index.html
+          cp dashboard.html site/dashboard.html
+          cp school-placement/web/index.html site/school-placement/index.html
+          python - <<'PY'
+          import os
+          from pathlib import Path
+
+          path = Path("site/school-placement/index.html")
+          html = path.read_text(encoding="utf-8")
+          api_url = os.environ.get("SCHOOL_PLACEMENT_API_URL", "").strip().rstrip("/")
+          html = html.replace('window.SCHOOL_API_BASE = "";', f'window.SCHOOL_API_BASE = {api_url!r};', 1)
+          path.write_text(html, encoding="utf-8")
+          PY
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

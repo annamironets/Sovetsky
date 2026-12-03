@@ -50,11 +50,14 @@ python -m http.server 8766 --bind 127.0.0.1
 
 ## Публикация на GitHub Pages
 
-Workflow `Deploy Sovetsky Pages` публикует сохранённый `dashboard.html` как стартовую страницу сайта. После нового расчёта в notebook обновите файлы результатов в `data/sovetsky/`, запустите `python dashboard.py`, сохраните обновлённый `dashboard.html` в репозиторий и отправьте изменения в `main`.
+Workflow `Deploy Sovetsky Pages` публикует отдельные страницы:
 
-Первоначально владелец репозитория должен включить Pages: **Settings → Pages → Build and deployment → Source → GitHub Actions**. После этого workflow запускается автоматически при каждом push в `main`. Опубликованный дашборд будет доступен по адресу <https://annamironets.github.io/Sovetsky/>.
+- Главная навигация: <https://annamironets.github.io/Sovetsky/>
+- Кварталы, морфотипы и доступность сервисов: <https://annamironets.github.io/Sovetsky/blocksnet/>
+- Размещение школ: <https://annamironets.github.io/Sovetsky/school-placement/> при наличии настроенного расчётного API
+- Водно-зелёный каркас: <https://annamironets.github.io/Sovetsky/green-blue/>
 
-GitHub Pages публикует статический HTML-дашборд; Python API и интерактивный сценарный интерфейс из `school-placement/` в эту публикацию не входят.
+После нового расчёта обновите результаты в `data/sovetsky/`, запустите `python dashboard.py` и отправьте обновлённый `dashboard.html` в `main`. Pages использует только статические файлы. Для интерактивного расчёта размещения школ нужен отдельный Python API и переменная `SCHOOL_PLACEMENT_API_URL`; статическая страница при этом сохраняется отдельным маршрутом.
 
 ## Размещение школ
 

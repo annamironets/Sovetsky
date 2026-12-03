@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Водно-зелёный каркас · Советское</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <style>
+    :root{font-family:"Segoe UI",Arial,sans-serif;color:#17212b;background:#f3f6f9}
+    *{box-sizing:border-box}
+    body{margin:0}
+    header{padding:18px 24px;background:#fff;border-bottom:1px solid #dce2e8}
+    h1{margin:0 0 6px;font-size:clamp(1.5rem,3vw,2rem)}
+    p{margin:0;color:#586574;line-height:1.5}
+    nav{display:flex;gap:14px;flex-wrap:wrap;margin-top:12px}
+    nav a{color:#176b4a;font-weight:600}
+    main{max-width:1500px;margin:auto;padding:18px}
+    .layout{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:16px}
+    .panel{background:#fff;border:1px solid #dce2e8;border-radius:10px;padding:14px}
+    #map{height:calc(100vh - 220px);min-height:480px;border-radius:8px}
+    .side{display:flex;flex-direction:column;gap:12px}
+    label{display:block;margin:10px 0;color:#344054}
+    select{padding:8px;border:1px solid #cbd5df;border-radius:6px}
+    .legend{font-size:13px;line-height:1.8}
+    .swatch{display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+    .stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
+    .stat{padding:10px;background:#f5f8f6;border-radius:7px}
+    .stat strong{display:block;font-size:18px}
+    .stat span{font-size:12px;color:#59675f}
+    .note{font-size:12px;color:#667085;line-height:1.5}
+    .error{color:#a32b20}
+    @media(max-width:850px){.layout{grid-template-columns:1fr}#map{height:60vh;min-height:400px}.side{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}}
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Водно-зелёный каркас · Советское городское поселение</h1>
+    <p>Интерактивная карта лесного фонда, рекреационных зон, водных объектов и расчётной пешей доступности жилых зданий.</p>
+    <nav>
+      <a href="../">Расчёт кварталов и доступность сервисов</a>
+      <a href="https://annamironets.github.io/urban-ai-practice/school-placement/">Размещение школ</a>
+    </nav>
+  </header>
+  <main class="layout">
+    <section class="panel"><div id="map" aria-label="Интерактивная карта водно-зелёного каркаса"></div></section>
+    <aside class="side">
+      <section class="panel">
+        <strong>Доступность жилых зданий</strong>
+        <label>Целевой слой
+          <select id="target">
+            <option value="recreation">Рекреационные зоны</option>
+            <option value="forest">Лесной фонд (справочно)</option>
+          </select>
+        </label>
+        <label>Порог пешего времени
+          <select id="threshold"><option>5</option><option selected>10</option><option>15</option></select> минут
+        </label>
+        <div class="legend">
+          <span class="swatch" style="background:#218c68"></span>В пределах порога<br>
+          <span class="swatch" style="background:#d85b4b"></span>За пределами порога<br>
+          <span class="swatch" style="background:#b89a56"></span>Рекреационные зоны<br>
+          <span class="swatch" style="background:#277bb5"></span>Водные объекты и водотоки<br>
+          <span class="swatch" style="background:#347a4b"></span>Лесной фонд
+        </div>
+        <p class="note">Зелёные и красные точки показывают расчётное время пешком от зданий до выбранного слоя. Пороговые значения — сценарии чувствительности, а не нормативы планирования.</p>
+      </section>
+      <section class="panel">
+        <strong id="summary-title">Итог анализа</strong>
+        <div class="stats" id="stats"></div>
+        <p class="note">Доступность рекреационных зон не подтверждает наличие общественных входов или юридически гарантированного доступа. Лесной фонд не является проверенной картой древесного покрова.</p>
+        <p class="note">Схема стока и новые коридоры не рассчитывались: недостаточно проверенных данных о земном покрове, почвах, осадках, собственности и инженерных ограничениях.</p>
+      </section>
+      <section class="panel">
+        <strong>Слои карты</strong>
+        <p class="note">Включайте и выключайте слои через кнопку в правом верхнем углу карты. Клик по точке здания показывает рассчитанное время до целевого слоя.</p>
+        <p class="note" id="status">Загрузка геоданных…</p>
+      </section>
+    </aside>
+  </main>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script>
+  (() => {
+    const map=L.map("map").setView([60.88,28.7],11);
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap"}).addTo(map);
+    const layers={};
+    let accessLayer;
+    const colors={forest:"#347a4b",recreation:"#b89a56",water:"#277bb5",access:"#218c68"};
+    const format=value=>new Intl.NumberFormat("ru-RU",{maximumFractionDigits:1}).format(value);
+    const percent=value=>`${format(value)}%`;
+    const load=name=>fetch(`data/${name}.geojson`).then(response=>{
+      if(!response.ok)throw new Error(`Не удалось загрузить слой ${name}: HTTP ${response.status}`);
+      return response.json();
+    });
+    const polygon=(name,color,fillOpacity)=>load(name).then(data=>{
+      const layer=L.geoJSON(data,{style:{color,weight:1,fillColor:color,fillOpacity}});
+      layers[name]=layer;
+      return layer;
+    });
+    const waterway=()=>load("waterways").then(data=>{
+      const layer=L.geoJSON(data,{style:{color:colors.water,weight:2.5}});
+      layers.waterways=layer;
+      return layer;
+    });
+    const loadAccess=()=>load("residential_access").then(data=>{
+      layers.residential_access=data;
+      renderAccess();
+    });
+    function renderAccess(){
+      if(accessLayer)map.removeLayer(accessLayer);
+      if(!layers.residential_access)return;
+      const target=document.getElementById("target").value;
+      const threshold=document.getElementById("threshold").value;
+      const timeKey=target==="forest"?"forest_fund_reference_time_min":"recreation_time_min";
+      const withinKey=target==="forest"?`forest_reference_within_${threshold}_min`:`recreation_within_${threshold}_min`;
+      accessLayer=L.geoJSON(layers.residential_access,{
+        pointToLayer:(feature,latlng)=>{
+          const props=feature.properties||{};
+          const reached=props[withinKey]===true;
+          return L.circleMarker(latlng,{radius:3,color:"#fff",weight:.5,fillColor:reached?colors.access:"#d85b4b",fillOpacity:.78});
+        },
+        onEachFeature:(feature,layer)=>{
+          const props=feature.properties||{};
+          const time=props[timeKey];
+          layer.bindTooltip(`Время пешком: ${time==null?"нет данных":`${format(time)} мин`}`);
+        }
+      }).addTo(map);
+      updateSummary(target,Number(threshold));
+    }
+    function updateSummary(target,threshold){
+      const summary=window.greenBlueSummary;
+      const entry=summary.accessibility.find(row=>
+        row.target_layer===(target==="forest"?"forest_fund_reference":"functional_recreation")&&row.threshold_min===threshold
+      );
+      document.getElementById("summary-title").textContent=target==="forest"?"Доступность лесного фонда":"Доступность рекреационных зон";
+      document.getElementById("stats").innerHTML=entry?[
+        ["Население в пределах порога",percent(entry.population_share_percent)],
+        ["Жителей",format(entry.population_reached)],
+        ["Зданий",format(entry.buildings_reached)],
+        ["Порог",`${threshold} мин`]
+      ].map(([label,value])=>`<div class="stat"><strong>${value}</strong><span>${label}</span></div>`).join(""):"";
+    }
+    Promise.all([
+      fetch("data/summary.json").then(response=>{if(!response.ok)throw new Error("Не удалось загрузить сводку расчёта");return response.json()}),
+      polygon("forest_fund_clipped",colors.forest,.23),
+      polygon("recreation_zones_clipped",colors.recreation,.22),
+      polygon("water_bodies",colors.water,.45),
+      waterway(),
+      loadAccess()
+    ]).then(([summary,forest,recreation,water,waterways])=>{
+      window.greenBlueSummary=summary;
+      forest.addTo(map);
+      recreation.addTo(map);
+      water.addTo(map);
+      waterways.addTo(map);
+      const overlays={
+        "Лесной фонд":forest,
+        "Рекреационные зоны":recreation,
+        "Водные объекты":water,
+        "Водотоки":waterways,
+        "Расчётная доступность зданий":accessLayer
+      };
+      L.control.layers(null,overlays,{collapsed:false}).addTo(map);
+      const allBounds=L.featureGroup([forest,recreation,water,waterways]).getBounds();
+      if(allBounds.isValid())map.fitBounds(allBounds,{padding:[12,12]});
+      document.getElementById("status").textContent=`Рассчитано для ${format(summary.study_area.building_population_estimate_in_boundary)} человек; пеший граф содержит ${format(summary.walking_network.nodes)} узлов.`;
+      renderAccess();
+    }).catch(error=>{
+      document.getElementById("status").textContent=error.message;
+      document.getElementById("status").classList.add("error");
+    });
+    document.getElementById("target").addEventListener("change",renderAccess);
+    document.getElementById("threshold").addEventListener("change",renderAccess);
+  })();
+  </script>
+  <script>
+  fetch("data/summary.json").then(r=>r.json()).then(data=>{window.greenBlueSummary=data;document.getElementById("summary-title").textContent="Итог анализа";});
+  </script>
+</body>
+</html>

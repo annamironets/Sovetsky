@@ -48,6 +48,14 @@ python -m http.server 8766 --bind 127.0.0.1
 
 Затем откройте http://127.0.0.1:8766/dashboard.html.
 
+## Публикация на GitHub Pages
+
+Workflow `Deploy Sovetsky Pages` публикует сохранённый `dashboard.html` как стартовую страницу сайта. После нового расчёта в notebook обновите файлы результатов в `data/sovetsky/`, запустите `python dashboard.py`, сохраните обновлённый `dashboard.html` в репозиторий и отправьте изменения в `main`.
+
+Первоначально владелец репозитория должен включить Pages: **Settings → Pages → Build and deployment → Source → GitHub Actions**. После этого workflow запускается автоматически при каждом push в `main`. Опубликованный дашборд будет доступен по адресу <https://annamironets.github.io/Sovetsky/>.
+
+GitHub Pages публикует статический HTML-дашборд; Python API и интерактивный сценарный интерфейс из `school-placement/` в эту публикацию не входят.
+
 ## Размещение школ
 
 ```powershell

@@ -74,7 +74,7 @@ GitHub Pages обслуживает только статические файл
    if project_home not in sys.path:
        sys.path.insert(0, project_home)
 
-   os.environ["SCHOOL_PLACEMENT_ALLOWED_ORIGINS"] = "https://annamironets.github.io/Sovetsky"
+   os.environ["SCHOOL_PLACEMENT_ALLOWED_ORIGINS"] = "https://annamironets.github.io"
    from wsgi import application
    ```
 
@@ -84,9 +84,4 @@ GitHub Pages обслуживает только статические файл
 
 ### Подключение GitHub Pages
 
-Для публикации интерфейса в GitHub откройте **Settings → Secrets and variables → Actions → Variables → New repository variable** и задайте:
-
-- Name: `SCHOOL_PLACEMENT_API_URL`
-- Value: `https://USERNAME.pythonanywhere.com` (замените `USERNAME` на имя аккаунта; не добавляйте `/api` и завершающий `/`).
-
-В **Actions** запустите workflow **Deploy Sovetsky Pages** (или дождитесь его запуска после обновления `main`). Интерфейс появится по адресу <https://annamironets.github.io/Sovetsky/school-placement/>.
+GitHub Pages в этом репозитории публикует исследовательский дашборд из `dashboard.html` по адресу <https://annamironets.github.io/Sovetsky/>. Данное приложение размещения школ — отдельный интерфейс с Python API и пока не публикуется этим workflow. Для его публикации нужно отдельно настроить статический frontend, API URL и разрешённый CORS origin.

@@ -31,13 +31,14 @@ jobs:
         env:
           SCHOOL_PLACEMENT_API_URL: ${{ vars.SCHOOL_PLACEMENT_API_URL }}
         run: |
-          mkdir -p site/blocksnet site/school-placement site/green-blue/data
+          mkdir -p site/blocksnet site/school-placement/data site/green-blue/data
           cp index.html site/index.html
           cp dashboard.html site/blocksnet/index.html
           cp dashboard.html site/dashboard.html
           cp -R data/sovetsky/green_blue_results/. site/green-blue/data/
           cp green-blue/index.html site/green-blue/index.html
           cp school-placement/web/index.html site/school-placement/index.html
+          cp -R school-placement/data/. site/school-placement/data/
           python - <<'PY'
           import os
           from pathlib import Path

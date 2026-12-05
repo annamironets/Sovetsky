@@ -47,41 +47,18 @@ python app.py
 
 ## Публикация
 
-GitHub Pages обслуживает только статические файлы и не запускает `app.py`. Для бесплатного Python API можно использовать Beginner account на [PythonAnywhere](https://www.pythonanywhere.com/registration/register/beginner/). В бесплатном тарифе есть одно веб-приложение на домене `USERNAME.pythonanywhere.com`; у тарифа ограничен исходящий доступ в интернет. Render Blueprint в корне репозитория остаётся альтернативой, если вы выберете Render.
+GitHub Pages обслуживает статические файлы и не запускает `app.py`. API приложения разворачивается отдельно. В корне репозитория есть Blueprint [render.yaml](../render.yaml) для Render.
 
-### Настройка API на PythonAnywhere
+### Настройка API на Render
 
-1. Создайте бесплатный Beginner account на PythonAnywhere и откройте вкладку **Consoles → Bash**.
-2. Склонируйте репозиторий и установите зависимости в виртуальное окружение:
+1. Создайте аккаунт на [Render](https://render.com/) и подключите GitHub.
+2. Выберите **New → Blueprint**, укажите репозиторий `annamironets/Sovetsky` и подтвердите создание сервиса `sovetsky-school-placement` из `render.yaml`.
+3. Дождитесь статуса **Live** и проверьте `https://ИМЯ-СЕРВИСА.onrender.com/api/health`; ожидаемый ответ — `{"status":"ok"}`. Бесплатный сервис может засыпать после бездействия, поэтому первый запрос иногда требует подождать.
+4. В GitHub откройте **Settings → Secrets and variables → Actions → Variables** и создайте переменную `SCHOOL_PLACEMENT_API_URL` со значением базового адреса сервиса, например `https://sovetsky-school-placement.onrender.com` — без `/api` и завершающего `/`.
+5. Повторно запустите workflow **Deploy Sovetsky Pages** в **Actions**. Workflow запишет адрес API в опубликованный интерфейс.
 
-   ```bash
-   git clone --depth 1 https://github.com/annamironets/Sovetsky.git
-   cd ~/Sovetsky/school-placement
-   mkvirtualenv school-placement --python=python3.12
-   pip install -r requirements.txt
-   ```
-
-   Если Python 3.12 недоступен в вашем аккаунте, выберите доступный Python 3.10–3.12, поддерживаемый BlocksNet.
-
-3. Во вкладке **Web** создайте приложение **Manual configuration** на той же версии Python. В поле **Virtualenv** укажите `/home/USERNAME/.virtualenvs/school-placement`, заменив `USERNAME` на имя аккаунта PythonAnywhere.
-4. Откройте ссылку на WSGI configuration file со страницы Web, замените его содержимое на шаблон ниже и укажите своё имя аккаунта:
-
-   ```python
-   import os
-   import sys
-
-   project_home = "/home/USERNAME/Sovetsky/school-placement"
-   if project_home not in sys.path:
-       sys.path.insert(0, project_home)
-
-   os.environ["SCHOOL_PLACEMENT_ALLOWED_ORIGINS"] = "https://annamironets.github.io"
-   from wsgi import application
-   ```
-
-5. Нажмите **Reload** на странице Web. Проверьте API по адресу `https://USERNAME.pythonanywhere.com/api/health`: ожидается `{"status":"ok"}`. При первом запуске приложение загружает и проверяет данные; если сервис не стартовал, смотрите **Error log** на вкладке Web.
-
-Бесплатный тариф PythonAnywhere имеет ограничения и исходящий интернет доступен не ко всем адресам. Если установка пакетов или импорт BlocksNet блокируется тарифом, этот хостинг может не подойти без платного тарифа или отдельного разрешения PythonAnywhere.
+API разрешает CORS только для `https://annamironets.github.io`, а Blueprint задаёт нужное значение автоматически.
 
 ### Подключение GitHub Pages
 
-GitHub Pages в этом репозитории публикует исследовательский дашборд из `dashboard.html` по адресу <https://annamironets.github.io/Sovetsky/>. Данное приложение размещения школ — отдельный интерфейс с Python API и пока не публикуется этим workflow. Для его публикации нужно отдельно настроить статический frontend, API URL и разрешённый CORS origin.
+Страница размещения школ опубликована отдельно по адресу <https://annamironets.github.io/Sovetsky/school-placement/>. Workflow также копирует GeoJSON кварталов в статический сайт: карта видна даже до настройки API, но для показателей, расчёта сценариев и автоматического подбора требуется работающий API из шагов выше.

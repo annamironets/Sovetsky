@@ -29,7 +29,7 @@ jobs:
 
       - name: Build static site
         env:
-          SCHOOL_PLACEMENT_API_URL: ${{ vars.SCHOOL_PLACEMENT_API_URL }}
+          SCHOOL_PLACEMENT_API_URL: ${{ vars.SCHOOL_PLACEMENT_API_URL || 'https://sovetsky-school-placement.onrender.com' }}
         run: |
           mkdir -p site/blocksnet site/school-placement/data site/green-blue/data
           cp index.html site/index.html

@@ -58,9 +58,9 @@
         <div class="legend">
           <span class="swatch" style="background:#218c68"></span>В пределах порога<br>
           <span class="swatch" style="background:#d85b4b"></span>За пределами порога<br>
-          <span class="swatch" style="background:#b89a56"></span>Рекреационные зоны<br>
+          <span class="swatch" style="background:#f59e0b"></span>Рекреационные зоны<br>
           <span class="swatch" style="background:#277bb5"></span>Водные объекты и водотоки<br>
-          <span class="swatch" style="background:#347a4b"></span>Лесной фонд
+          <span class="swatch" style="background:#087f5b"></span>Лесной фонд
         </div>
         <p class="note">Зелёные и красные точки показывают расчётное время пешком от зданий до выбранного слоя. Пороговые значения — сценарии чувствительности, а не нормативы планирования.</p>
       </section>
@@ -84,15 +84,15 @@
     L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap"}).addTo(map);
     const layers={};
     let accessLayer;
-    const colors={forest:"#347a4b",recreation:"#b89a56",water:"#277bb5",access:"#218c68"};
+    const colors={forest:"#087f5b",forestOutline:"#064e3b",recreation:"#f59e0b",recreationOutline:"#92400e",water:"#277bb5",access:"#218c68"};
     const format=value=>new Intl.NumberFormat("ru-RU",{maximumFractionDigits:1}).format(value);
     const percent=value=>`${format(value)}%`;
     const load=name=>fetch(`data/${name}.geojson`).then(response=>{
       if(!response.ok)throw new Error(`Не удалось загрузить слой ${name}: HTTP ${response.status}`);
       return response.json();
     });
-    const polygon=(name,color,fillOpacity)=>load(name).then(data=>{
-      const layer=L.geoJSON(data,{style:{color,weight:1,fillColor:color,fillOpacity}});
+    const polygon=(name,color,fillOpacity,outlineColor=color,weight=1)=>load(name).then(data=>{
+      const layer=L.geoJSON(data,{style:{color:outlineColor,weight,fillColor:color,fillOpacity}});
       layers[name]=layer;
       return layer;
     });
@@ -141,8 +141,8 @@
     }
     Promise.all([
       fetch("data/summary.json").then(response=>{if(!response.ok)throw new Error("Не удалось загрузить сводку расчёта");return response.json()}),
-      polygon("forest_fund_clipped",colors.forest,.23),
-      polygon("recreation_zones_clipped",colors.recreation,.22),
+      polygon("forest_fund_clipped",colors.forest,.42,colors.forestOutline,1.3),
+      polygon("recreation_zones_clipped",colors.recreation,.48,colors.recreationOutline,1.6),
       polygon("water_bodies",colors.water,.45),
       waterway(),
       loadAccess()
@@ -162,7 +162,7 @@
       L.control.layers(null,overlays,{collapsed:false}).addTo(map);
       const allBounds=L.featureGroup([forest,recreation,water,waterways]).getBounds();
       if(allBounds.isValid())map.fitBounds(allBounds,{padding:[12,12]});
-      document.getElementById("status").textContent=`Рассчитано для ${format(summary.study_area.building_population_estimate_in_boundary)} человек; пеший граф содержит ${format(summary.walking_network.nodes)} узлов.`;
+      document.getElementById("status").textContent=`Загружено: лесной фонд — ${format(layers.forest_fund.features.length)} полигонов; рекреационные зоны — ${format(layers.recreation_zones_clipped.features.length)} полигонов. Расчёт охватывает ${format(summary.study_area.building_population_estimate_in_boundary)} человек.`;
       renderAccess();
     }).catch(error=>{
       document.getElementById("status").textContent=error.message;
